@@ -13,6 +13,22 @@ func AnalyzeEndpoint(
 		return endpoint
 	}
 
+	endpoint.Parameters = FindPathParameters(endpoint.Path)
+
+	queryParameters := FindQueryParameters(function.Decl)
+
+	endpoint.Parameters = append(
+		endpoint.Parameters,
+		queryParameters...,
+	)
+
+	headerParameters := FindHeaderParameters(function.Decl)
+
+	endpoint.Parameters = append(
+		endpoint.Parameters,
+		headerParameters...,
+	)
+
 	// Request
 	request := AnalyzeRequest(function.Decl)
 

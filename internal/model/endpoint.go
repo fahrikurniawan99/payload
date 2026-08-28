@@ -5,8 +5,9 @@ type Endpoint struct {
 	Path        string `json:"path"`
 	Handler     string `json:"handler"`
 	HandlerFile string `json:"handler_file"`
-
 	Description string `json:"description"`
+
+	Parameters []Parameter `json:"parameters,omitempty"`
 
 	Request   *Schema    `json:"request,omitempty"`
 	Responses []Response `json:"responses"`
@@ -29,4 +30,11 @@ type Response struct {
 	StatusCode  int     `json:"status_code"`
 	Description string  `json:"description"`
 	Schema      *Schema `json:"schema,omitempty"`
+}
+
+type Parameter struct {
+	Name     string `json:"name"`
+	In       string `json:"in"`
+	Type     string `json:"type"`
+	Required bool   `json:"required"`
 }

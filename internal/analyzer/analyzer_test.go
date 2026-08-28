@@ -636,3 +636,187 @@ func TestStatusDescription(t *testing.T) {
 		}
 	}
 }
+
+func TestFindPathParameters(t *testing.T) {
+	parameters := FindPathParameters(
+		"/api/v1/users/:id",
+	)
+
+	if len(parameters) != 1 {
+		t.Fatalf(
+			"expected 1 parameter, got %d",
+			len(parameters),
+		)
+	}
+
+	param := parameters[0]
+
+	if param.Name != "id" {
+		t.Fatalf(
+			"expected id, got %q",
+			param.Name,
+		)
+	}
+
+	if param.In != "path" {
+		t.Fatalf(
+			"expected path, got %q",
+			param.In,
+		)
+	}
+
+	if param.Type != "string" {
+		t.Fatalf(
+			"expected string, got %q",
+			param.Type,
+		)
+	}
+
+	if !param.Required {
+		t.Fatal("expected path parameter to be required")
+	}
+}
+
+func TestFindQueryParameters(t *testing.T) {
+	src := `
+package example
+
+type Context struct{}
+
+func (c *Context) Query(name string) string {
+	return ""
+}
+
+func (c *Context) DefaultQuery(name string, value string) string {
+	return ""
+}
+
+func getUsers(c *Context) {
+	page := c.Query("page")
+	limit := c.DefaultQuery("limit", "10")
+
+	_ = page
+	_ = limit
+}
+`
+
+	fset := token.NewFileSet()
+
+	file, err := parser.ParseFile(
+		fset,
+		"example.go",
+		src,
+		0,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fn *ast.FuncDecl
+
+	for _, decl := range file.Decls {
+		if f, ok := decl.(*ast.FuncDecl); ok && f.Name.Name == "getUsers" {
+			fn = f
+		}
+	}
+
+	parameters := FindQueryParameters(fn)
+
+	if len(parameters) != 2 {
+		t.Fatalf(
+			"expected 2 parameters, got %d",
+			len(parameters),
+		)
+	}
+
+	if parameters[0].Name != "page" {
+		t.Fatalf(
+			"expected page, got %q",
+			parameters[0].Name,
+		)
+	}
+
+	if parameters[0].In != "query" {
+		t.Fatalf(
+			"expected query, got %q",
+			parameters[0].In,
+		)
+	}
+
+	if parameters[1].Name != "limit" {
+		t.Fatalf(
+			"expected limit, got %q",
+			parameters[1].Name,
+		)
+	}
+}
+
+func TestFindHeaderParameters(t *testing.T) {
+	src := `
+package example
+
+type Context struct{}
+
+func (c *Context) GetHeader(name string) string {
+	return ""
+}
+
+func getUsers(c *Context) {
+	auth := c.GetHeader("Authorization")
+	contentType := c.GetHeader("Content-Type")
+
+	_ = auth
+	_ = contentType
+}
+`
+
+	fset := token.NewFileSet()
+
+	file, err := parser.ParseFile(
+		fset,
+		"example.go",
+		src,
+		0,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fn *ast.FuncDecl
+
+	for _, decl := range file.Decls {
+		if f, ok := decl.(*ast.FuncDecl); ok && f.Name.Name == "getUsers" {
+			fn = f
+		}
+	}
+
+	parameters := FindHeaderParameters(fn)
+
+	if len(parameters) != 2 {
+		t.Fatalf(
+			"expected 2 parameters, got %d",
+			len(parameters),
+		)
+	}
+
+	if parameters[0].Name != "Authorization" {
+		t.Fatalf(
+			"expected Authorization, got %q",
+			parameters[0].Name,
+		)
+	}
+
+	if parameters[0].In != "header" {
+		t.Fatalf(
+			"expected header, got %q",
+			parameters[0].In,
+		)
+	}
+
+	if parameters[1].Name != "Content-Type" {
+		t.Fatalf(
+			"expected Content-Type, got %q",
+			parameters[1].Name,
+		)
+	}
+}

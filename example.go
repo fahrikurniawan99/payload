@@ -37,6 +37,11 @@ type GetUsersResponse struct {
 }
 
 func getUsers(c *gin.Context) {
+	page := c.Query("page")
+
+	if page == "" {
+		page = "1"
+	}
 	c.JSON(200, GetUsersResponse{Users: []User{}})
 }
 
@@ -54,6 +59,13 @@ func createUser(c *gin.Context) {
 
 func getUser(c *gin.Context) {
 	id := c.Param("id")
+
+	token := c.GetHeader("Authorization")
+
+	if token == "" {
+		c.JSON(401, gin.H{"error": "Unauthorized"})
+		return
+	}
 
 	c.JSON(200, User{ID: id, Name: "John Doe"})
 }
